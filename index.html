@@ -410,6 +410,7 @@ img{max-width:none;user-select:none;-webkit-user-drag:none}
 </head>
 <body>
 
+<script src="pad.js"></script>
 <div id="app">
   <div id="stage">
     <div id="bg" class="layer"></div>
@@ -2614,6 +2615,43 @@ else {
   const start = (location.hash || '').slice(1);
   if (S.onboarded && CFG[start] && !['sell','crop','review'].includes(start)) view = start;
   render();
+}
+
+/* ---------- controllers and arrow keys (pad.js) ----------
+   Menus: the stick or D-pad moves between buttons. First walk: push the stick to go along the path.
+   Hold buttons (watering, spraying): hold A. Tractor: the stick drives. The game plays without pad.js too. */
+if (window.Pad){
+  const WALKS = ['walk','retryWalk','walk2'], sideways = () => stage.style.getPropertyValue('--rot') === '90deg';
+  const walking = () => WALKS.includes(S.phase) && ui.walk && !ui.walk.done && !$('#overlay').children.length;
+  const driving = () => view === 'tractor' && ui.job && ui.job.phase === 'drive' && !ui.job.auto && !$('#overlay').children.length;
+  const stepOn = () => { const w = ui.walk; w.target = Math.min(w.L, Math.max(w.target || 0, w.s + 40)); if (!w.moved){ w.moved = true; if (w.firstMove) w.firstMove(); const h = $('#walkHint'); if (h) h.innerHTML = w.keepGoing; } };
+  let padHold = false, drove = false;
+  const letGo = () => { if (padHold){ padHold = false; holdStop(); } if (drove){ drove = false; if (ui.job) ui.job.keys = {}; } };
+  Pad.init({
+    covered:true, turned:sideways, ownKeys:'[data-hold]', // the hold buttons have their own Enter / Space
+    menu:() => walking() || driving() ? null : $('#overlay').children.length ? $('#overlay') : stage,
+    first:['.nm', '[data-hold]', '#view .btn', '.btn', '.pinbtn', '#nav button'],
+    onback(){ const b = $('#overlay').children.length ? null : [...stage.querySelectorAll('#view [data-act="back"], #view [data-act="jobBack"], #view [data-act="unzoom"]')].find(x => x.getClientRects().length); if (b) b.click(); else document.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape'})); },
+    onstart(){ if (S.onboarded && view === 'home') go('settings'); else document.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape'})); },
+    onlost:letGo, onpanel:letGo, onmode:letGo,
+    rows:[['Move between buttons', 'Left stick or d-pad', 'Arrow keys'], ['Choose', '{ok}', 'Enter'], ['Back', '{back}', 'Esc'], ['Walk the path (first visits)', 'Hold the left stick', 'Hold an arrow key'], ['Water, spray: hold the button', 'Hold {ok}', 'Press Enter a few times'], ['Drive the tractor', 'Left stick or d-pad', 'Arrow keys or WASD'], ['Tractor fast or slow', '{7}', 'Shift + WASD'], ['Finish the tractor job', '{3}', 'Click Finish'], ['Settings', '{9}', 'Tab to the button'], ['This list', '{8}', 'F2']],
+    frame(list){
+      if (!list.length) return;
+      if (walking()){ if (list.some(p => Math.hypot(p.x, p.y) > .4 || p.held[Pad.ok(p)])) stepOn(); return; }
+      if (driving()){
+        let x = 0, y = 0; for (const p of list){ x += p.x; y += p.y; }
+        if (sideways()) [x, y] = [y, -x];
+        const J = ui.job; if (Pad.active){ drove = true; J.keys = {left:x < -.35, right:x > .35, up:y < -.35, down:y > .35}; }
+        if (list.some(p => p.hit[7])){ J.fast = !J.fast; stage.querySelectorAll('[data-act="jobSpeed"]').forEach(b => b.classList.toggle('on', (b.dataset.f === '1') === J.fast)); }
+        if (list.some(p => p.hit[3])){ letGo(); ACT.jobFinish({}); }
+        return;
+      }
+      if (drove) letGo();
+      const e = Pad.nav.el, on = ui.care && e && e.matches('[data-hold]') && list.some(p => p.held[Pad.ok(p)]);
+      if (on && !padHold){ padHold = true; holdStart(); } else if (!on && padHold){ padHold = false; holdStop(); }
+    }
+  });
+  document.addEventListener('keydown', e => { if (e.key.startsWith('Arrow') && walking()){ e.preventDefault(); stepOn(); } });
 }
 })();
 </script>

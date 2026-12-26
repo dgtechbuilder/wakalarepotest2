@@ -184,3 +184,10 @@ Two planning documents were written alongside the code in Claude Docs: the roads
 
 - Design: the 29 Oct Wakala Game Figma file (linked above).
 - Photos: Wikimedia Commons contributors, under CC BY, CC BY-SA and CC0 licences. The full list with links is in the game under Settings, Photo credits. Photos are cropped and zoomed for the game.
+
+## Game controllers
+
+Connect a controller and press any button: Xbox, PlayStation, Nintendo Switch, 8BitDo and other USB pads, and clip-on phone
+controllers all work, with the right button names on screen. Select (or F2) lists the controls and sets up a controller whose
+buttons come out mixed up. Keyboard and touch still work. `pad.js` reads the controllers; the game's own mapping is at the end of the script in `index.html`. The left stick walks
+the path and drives the tractor, and holding A works the watering and spraying buttons.
