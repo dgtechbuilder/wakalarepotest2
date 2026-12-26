@@ -17,6 +17,7 @@ for f in sorted(os.listdir(d)):
     assets[name] = f'data:{mime};base64,' + base64.b64encode(open(os.path.join(d, f), 'rb').read()).decode()
 marker = '<script>\n/* ---------- farm renderer'
 assert marker in body, 'renderer script marker not found'
+body = body.replace('<script src="pad.js"></script>', '<script>' + open(os.path.join(ROOT, 'pad.js'), encoding='utf-8').read() + '</script>')
 body = body.replace(marker, '<script>window.ASSETS=' + json.dumps(assets) + ';</script>\n' + marker, 1)
 os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
 open(out, 'w', encoding='utf-8').write(title + '\n<meta name="claude:viewport-fit-sides" content="cover">\n' + head.strip() + '\n' + body)
