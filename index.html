@@ -1523,7 +1523,7 @@ V.review = () => {
         <button class="btn" style="padding:7px 26px" data-act="rvContinue">${retryNext ? `Try ${owner(RETRY)}'s farm` : S.phase === 'retryReview' ? 'Look again' : 'Back to the map'}</button></div></div>`;
   }
   const zname = R.zoom && PARTS.find(p => p[0] === R.zoom)[1];
-  const zoom = R.zoom ? `<div class="zoomfull" role="dialog" aria-label="${zname}"><div class="panel" style="left:50%;top:50%;translate:-50% -50%;width:440px"><div class="pin" style="padding:8px 12px 10px">${fhead(id)}
+  const zoom = R.zoom ? `<div class="zoomfull" role="dialog" aria-label="${zname}"><div class="panel" style="left:50%;top:50%;translate:-50% -50%;width:456px"><div class="pin" style="padding:8px 12px 10px">${fhead(id)}
       <div class="row" style="margin-bottom:6px;gap:10px"><b style="font:600 13px var(--ui)">${zname}</b><span class="fline sp">${farmerFace(id, 22)}<b>${o}:</b> ${remark(sc, R.zoom)}</span><button class="zx" data-act="unzoom" aria-label="Close">${X.replace(/#fff/g, '#6b402b')}</button></div>
       ${pslot('rv', R.zoom, 404, 216)}
       <div class="row" style="margin-top:8px;gap:10px"><span class="col sp" style="gap:2px"><span style="font:600 12px var(--ui)">${R.hint ? GUIDE[R.zoom] : ''}</span><span class="credit">${credit(sc, R.zoom)}</span></span><button class="btn" style="padding:7px 26px" data-act="unzoom">${R.step === 'look' ? 'Done looking' : 'Close'}</button></div></div></div></div>` : '';
