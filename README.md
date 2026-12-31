@@ -44,7 +44,9 @@ If your first call is wrong, you walk to Brian's farm and try again, so no one i
 - **Seven rounds per farm, back to back.** Every farm has 7 written rounds. You can play them in any order, on one farm after another or several in a row on the same farm. After round 7, rounds are random.
 - **Five problems to spot:** needs water, pests and healthy fields from the start. Low nutrients and weeds are added from round 5 on any farm (or 2 hours after you start).
 - **Care routines on a game clock.** One game day is one real hour, with a morning and an evening window. Tasks are hands-on: hold to water or spray, tap off caterpillars, hoe out weeds, add CAN fertilizer and water it in, or mulch. Missed tasks set a field back, and three misses in a row bring the problem back.
+- **Just enough water.** While you hold to water, let go on the green band: it uses 4 water instead of 5 and earns 5 more coins. Holding to the end still works.
 - **Tasks and reminders.** The Task screen lists what is due now, later and missed. Reminders appear in the game, and as browser notifications while the game is open in a background tab (turn them on in Settings).
+- **Race your best run.** Drive a tractor job again and your best run drives with you, see-through. The summary shows how many points you were from the next star.
 - **Tractor jobs.** Each farm has three tractor stages through the season (before planting, planting and harvest), opened after your 2nd review of that farm (see below).
 - **Grow the business.** Sell inputs, arrange loans, book training and upgrade storage from the bottom menu.
 
