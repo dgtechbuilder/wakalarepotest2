@@ -335,6 +335,8 @@ img{max-width:none;user-select:none;-webkit-user-drag:none}
 .kit{display:flex;flex-direction:column;gap:6px}
 .holdbtn{position:relative;overflow:hidden;border:2px solid var(--orange-line,#b85f12);border-radius:14px;background:#fff7ea;padding:14px 18px;font:700 14px var(--ui);color:var(--brown);touch-action:none;user-select:none;-webkit-user-select:none}
 .holdbtn i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#7cc3e6,#2f7fb5);opacity:.55}
+.holdbtn .just{position:absolute;top:0;bottom:0;background:rgba(74,160,60,.38);border-left:2px solid #3f8f36;border-right:2px solid #3f8f36}
+.tnext{position:relative;display:block;width:70px;height:6px;border-radius:3px;background:#e8dcc6;margin:3px 0 1px}.tnext i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:#f5b300}.tnext u{position:absolute;top:-2px;bottom:-2px;width:2px;background:#8a6a3a}
 .holdbtn span{position:relative;display:flex;align-items:center;justify-content:center;gap:8px}
 .dots{display:flex;gap:5px}.dots i{width:14px;height:14px;border-radius:50%;background:rgba(107,64,43,.15)}
 .dots i.done{background:var(--green)}.dots i.missed{background:#e5484d}
@@ -1430,11 +1432,11 @@ V.care = () => {
     const dry = need && S.water < 5;
     side = `<p class="rprompt">${C.ph === 'hold' ? 'Now water the fertilizer in so it reaches the roots.' : a.how}</p>
       ${dry ? `<p class="lesson">${img('water',16,16)}<span>Your water tank is empty.</span></p><button class="btn" style="padding:7px" data-act="refill">Refill tank · 10 coins</button>`
-        : `<button class="holdbtn" data-hold="1" aria-label="${holdLabel}"><i style="width:${C.hold * 100}%"></i><span>${img(x.act === 'spray' ? 'in-insecticides' : 'water',20,20)}${holdLabel}</span></button>${need ? `<span class="credit">Uses 5 water · you have ${S.water}</span>` : ''}`}`;
+        : `<button class="holdbtn" data-hold="1" aria-label="${holdLabel}">${x.act !== 'spray' ? `<em class="just" style="left:${JUST[0] * 100}%;width:${(JUST[1] - JUST[0]) * 100}%"></em>` : ''}<i style="width:${C.hold * 100}%"></i><span>${img(x.act === 'spray' ? 'in-insecticides' : 'water',20,20)}${holdLabel}</span></button>${need ? `<span class="credit">Uses 5 water · you have ${S.water}. Let go on the green band and it uses 4.</span>` : ''}`}`;
   } else {
     const c = core(r), nx = r.status === 'active' ? r.steps.find(y => y.st === 'todo') : null;
-    side = `<div class="bubble2" style="align-self:flex-start"><b>${o}:</b> ${r.status === 'done' ? `My ${crop} are healthy again. Thank you, ${nm}!` : `That helps a lot, ${nm}.`}</div>
-      <div class="row" style="gap:8px">${img('coin-sm',16,16)}<b style="font:700 13px var(--ui);color:var(--brown)">+20 coins</b>${r.status === 'done' ? `<b style="font:700 13px var(--ui);color:var(--green)">+100 bonus</b>` : ''}</div>
+    side = `<div class="bubble2" style="align-self:flex-start"><b>${o}:</b> ${r.status === 'done' ? `My ${crop} are healthy again. Thank you, ${nm}!` : `${C.just ? 'Just enough, none wasted.' : `That helps a lot, ${nm}.`}`}</div>
+      <div class="row" style="gap:8px">${img('coin-sm',16,16)}<b style="font:700 13px var(--ui);color:var(--brown)">+${C.just ? 25 : 20} coins</b>${r.status === 'done' ? `<b style="font:700 13px var(--ui);color:var(--green)">+100 bonus</b>` : ''}</div>
       <div class="dots">${c.map(y => `<i class="${y.st}"></i>`).join('')}</div>
       <span class="rline" style="font-size:11.5px">${nx ? `Next: ${ACTS[nx.act].name.toLowerCase()} · ${whenLabel(nx)}` : 'Care plan complete.'}</span>
       <button class="btn" style="padding:7px 36px;align-self:flex-start" data-act="careContinue">Continue</button>`;
@@ -1447,17 +1449,19 @@ V.care = () => {
 function completeStep(){
   const C = ui.care, r = rOf(C.rid), x = r.steps[C.i];
   if (x.st !== 'todo'){ C.ph = 'done'; return render(); }
-  if (x.act === 'water' || x.act === 'fertilize'){ S.water = Math.max(0, S.water - 5); bump('#rWater'); }
-  x.st = 'done'; r.streak = 0; earn(20, 0, 0); boostScore(r.farm, 3);
+  if (x.act === 'water' || x.act === 'fertilize'){ S.water = Math.max(0, S.water - (C.just ? 4 : 5)); bump('#rWater'); }
+  x.st = 'done'; r.streak = 0; earn(C.just ? 25 : 20, 0, 0); boostScore(r.farm, 3);
   // Mulch keeps the soil wet, so the evening waterings are no longer needed.
   if (x.act === 'mulch') r.steps.forEach(y => { if (y.st === 'todo' && y.act === 'water' && y.s % 1440 >= 900) y.st = 'skip'; });
-  logAdd(ACTS[x.act].icon, `${actLine(x.act, r)}: done. +20 coins.`);
-  track('care_done', {farm:r.farm, act:x.act, care_sec:Math.round((Date.now() - C.start) / 1000), from:C.from});
+  logAdd(ACTS[x.act].icon, `${actLine(x.act, r)}: done. +${C.just ? 25 : 20} coins.`);
+  track('care_done', {farm:r.farm, act:x.act, just:C.just ? 1 : 0, care_sec:Math.round((Date.now() - C.start) / 1000), from:C.from});
   if (r.steps.every(y => y.st !== 'todo')) finishRoutine(r);
   C.ph = 'done'; C.holding = false; render();
   const to = recOf(r); requestAnimationFrame(() => setTimeout(() => { stage.querySelectorAll('.carephoto .pwrap.heal').forEach(e => e.style.opacity = to); const cv = stage.querySelector('.carephoto canvas'); if (cv){ cv.dataset.t = to; paint(); } }, 60));
 }
 /* hold-to-act button */
+/* Water let go on the green band is just enough: 4 water instead of 5, and 5 more coins. Holding to the end still works. */
+const JUST = [.8, .94];
 let holdRaf = 0;
 function holdStart(){
   const C = ui.care; if (!C || C.holding) return; C.holding = true;
@@ -1472,7 +1476,10 @@ function holdStart(){
   };
   holdRaf = requestAnimationFrame(step);
 }
-function holdStop(){ const C = ui.care; if (!C || !C.holding) return; C.holding = false; cancelAnimationFrame(holdRaf); stage.querySelector('.carephoto .pslot')?.classList.remove('wet'); }
+function holdStop(){ const C = ui.care; if (!C || !C.holding) return; C.holding = false; cancelAnimationFrame(holdRaf); stage.querySelector('.carephoto .pslot')?.classList.remove('wet');
+  const x = rOf(C.rid)?.steps[C.i];
+  if (x && x.act !== 'spray' && (C.ph === 'act' || C.ph === 'hold') && C.hold >= JUST[0] && C.hold <= JUST[1]){ C.just = true; completeStep(); }
+}
 
 /* ---------- tractor jobs: the farm season on a tractor ----------
    Every farm has three stages: before planting, planting and harvest. Each job always starts with a short onboarding:
@@ -1539,6 +1546,7 @@ const acresOf = id => parseFloat(FARMS[id - 1].acres) || 1;
 function trState(){
   const t = S.tractor = Object.assign({best:{}, fuelFree:true, all:false}, S.tractor || {});
   ['best','score','q','tries'].forEach(k => { t[k] = t[k] || {}; [1,2,3,4].forEach(id => { if (!Array.isArray(t[k][id])) t[k][id] = [0,0,0]; }); });
+  t.run = t.run || {};   // the route of the best run you drove yourself, by farm and stage: x, y and heading four times a second
   t.saved = t.saved || 0; t.co2 = t.co2 || 0; t.jobs = t.jobs || 0;
   return t;
 }
@@ -1626,7 +1634,7 @@ function jobReset(J){
   }
   const w0 = (J.wps || [[Math.min(...lv.field.map(r => r[0])), Math.min(...lv.field.map(r => r[1])) + 12]])[0];
   Object.assign(J, {x:Math.max(16, w0[0] - 40), y:w0[1], h:0, v:0, target:null, hold:false, wi:0, fuelL:J.tankL || 0, t:0, hits:0, hitCd:0, covT:0, ovT:0, waste:0, acr:0,
-    res:null, wOrder:null, wN:0, statT:0, k:0, bgc:null, wkc:null, grain:0, grainCap:Math.round(J.nT * .45), trips:0, unloading:0, full:false, usedAuto:false, moved:false});
+    res:null, wOrder:null, wN:0, statT:0, k:0, bgc:null, wkc:null, grain:0, grainCap:Math.round(J.nT * .45), trips:0, unloading:0, full:false, usedAuto:false, moved:false, run:[], runT:0});
 }
 
 /* ---------- drawing ---------- */
@@ -1699,10 +1707,22 @@ function jobDraw(){
   if (J.trailer){ const tl = J.trailer, pulse = J.full && J.phase === 'drive'; c.fillStyle = pulse ? `rgba(255,200,60,${.35 + .25 * Math.sin(J.t * 6)})` : 'rgba(255,255,255,.15)'; c.beginPath(); c.arc(tl.x, tl.y, 28, 0, 7); c.fill(); c.fillStyle = '#8a5a2c'; c.fillRect(tl.x - 15, tl.y - 10, 30, 20); c.fillStyle = '#e2c069'; c.fillRect(tl.x - 12, tl.y - 7, 24, 14 * Math.min(1, J.trips / 3 + .15)); c.fillStyle = '#222'; c.fillRect(tl.x - 11, tl.y - 13, 6, 3); c.fillRect(tl.x - 11, tl.y + 10, 6, 3); c.font = '600 9px Poppins, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText('Trailer', tl.x, tl.y - 16); }
   if (J.auto && J.phase === 'drive' && J.wps){ c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 1.3; c.setLineDash([3, 5]); c.beginPath(); J.wps.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke(); c.setLineDash([]); }
   if (J.target && !J.auto && J.phase === 'drive'){ c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(J.target[0], J.target[1], 7, 0, 7); c.stroke(); c.fillStyle = 'rgba(255,255,255,.6)'; c.beginPath(); c.arc(J.target[0], J.target[1], 2.5, 0, 7); c.fill(); }
+  if (J.phase === 'drive') jobGhost(c, J);
   if (J.phase === 'drive' || J.phase === 'done' || J.ik) drawTractor(c, J);
+}
+/* Your best run on this job, see-through, at the same moment of the clock. */
+function jobGhost(c, J){
+  const g = trState().run[J.farm + '-' + J.L]; if (!g || J.auto || J.t < .25) return;
+  const f = J.t / .25 - 1, i = Math.floor(f), k = f - i, n = g.length / 3; if (i < 0 || i >= n - 1) return;
+  const a = i * 3, b = a + 3, h = g[a + 2] / 50;
+  c.save(); c.globalAlpha = .38; drawTractor(c, {x:g[a] + (g[b] - g[a]) * k, y:g[a + 1] + (g[b + 1] - g[a + 1]) * k, h:h + wrapA(g[b + 2] / 50 - h) * k, ik:J.ik, im:J.im, tr:J.tr});
+  c.globalAlpha = .85; c.font = '600 8.5px Poppins, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText('Your best', g[a] + (g[b] - g[a]) * k, g[a + 1] + (g[b + 1] - g[a + 1]) * k - 17); c.restore();
 }
 
 /* ---------- driving ---------- */
+/* A short knock of the field when the tractor hits something. Settings has a switch, and a device set to reduce motion starts with it off. */
+const fxOn = () => S.fx === undefined || S.fx === null ? !matchMedia('(prefers-reduced-motion:reduce)').matches : S.fx;
+function knock(){ const cv = $('#tcv'); if (cv && cv.animate && fxOn()) cv.animate([{transform:'translate(0,0)'},{transform:'translate(-4px,2px)'},{transform:'translate(3px,-2px)'},{transform:'translate(-1px,1px)'},{transform:'translate(0,0)'}], {duration:220}); }
 let jobRaf = 0, jobLast = 0;
 function jobLoop(ts){
   const J = ui.job; if (!J || J.phase !== 'drive' || view !== 'tractor'){ jobRaf = 0; return; }
@@ -1750,6 +1770,7 @@ function followTrip(J){
 }
 function jobStep(J, dt){
   J.t += dt; J.hitCd = Math.max(0, J.hitCd - dt);
+  J.runT += dt; if (J.runT >= .25){ J.runT -= .25; J.run.push(Math.round(J.x), Math.round(J.y), Math.round(J.h * 50)); }
   if (J.t >= J.limit) return jobFinish('time');
   const tr = J.tr, base = J.auto ? tr.slow * 1.1 : J.fast ? tr.fast : tr.slow, W = tr.w, k = J.keys;
   // unloading at the trailer
@@ -1791,7 +1812,7 @@ function jobStep(J, dt){
     const hit = solid.find(o => dObs(o, nx, ny) < rad);
     if (hit){
       J.v = 0;
-      if (J.hitCd <= 0 && hit.k !== 'trailer'){ J.hits++; J.hitCd = 1.2; toast(`You hit ${OBS_NAME[hit.k]}! Steer around it.`); track('tractor_hit', {farm:J.farm, stage:J.key, what:hit.k}); }
+      if (J.hitCd <= 0 && hit.k !== 'trailer'){ J.hits++; J.hitCd = 1.2; knock(); toast(`You hit ${OBS_NAME[hit.k]}! Steer around it.`); track('tractor_hit', {farm:J.farm, stage:J.key, what:hit.k}); }
       const hx = hit.rect ? hit.rect[0] + hit.rect[2] / 2 : hit.x, hy = hit.rect ? hit.rect[1] + hit.rect[3] / 2 : hit.y, a = Math.atan2(J.y - hy, J.x - hx); J.x += Math.cos(a) * 3; J.y += Math.sin(a) * 3;
       if (J.auto && hit.k !== 'trailer'){ J.wi++; J.target = null; } else if (!J.hold) J.target = null;
       break;
@@ -1885,10 +1906,12 @@ function jobFinish(reason){
   if (J.key === 'harvest'){ const bg = BAGS[crop(J)], season = .5 + .25 * (t.q[id][0] || 0) + .25 * (t.q[id][1] || 0), full = bg.acre * J.acres * season; bags = {got:Math.round(full * Q * 10) / 10, full:Math.round(full * 10) / 10, price:bg.price, max:Math.round(bg.acre * J.acres)}; }
   const best = t.best[id][L - 1], coins = Math.round(score * 1.5), scoreUp = 5 * Math.max(0, stars - best), gems = stars === 3 && best < 3 ? 15 : 0;
   earn(coins, gems, 0); if (scoreUp) boostScore(id, scoreUp);
+  const wasScore = t.score[id][L - 1];
+  if (!J.usedAuto && score > wasScore && score >= 40) t.run[id + '-' + L] = J.run;
   t.best[id][L - 1] = Math.max(best, stars); t.score[id][L - 1] = Math.max(t.score[id][L - 1], score); t.q[id][L - 1] = Math.max(t.q[id][L - 1], Q); t.tries[id][L - 1]++;
   t.saved += saved; t.co2 += usedL * CO2_L; t.jobs++;
   const care = Q > .5 && J.lv.strips ? creditCare(id, ['water']) : '';
-  J.res = {cov, over, along, Q, eff, clim, money, saved, manual, tractor, usedL, co2:usedL * CO2_L, days:workAcres * right.manual, score, stars, reason, coins, gems, scoreUp, care, capped, bags};
+  J.res = {wasScore, cov, over, along, Q, eff, clim, money, saved, manual, tractor, usedL, co2:usedL * CO2_L, days:workAcres * right.manual, score, stars, reason, coins, gems, scoreUp, care, capped, bags};
   logAdd('tractor', `${STAGES[L - 1][1]} at ${fname(id)}: score ${score}, ${saved >= 0 ? 'saved ' + ksh(saved) : 'cost ' + ksh(saved) + ' more'} than by hand.`);
   track('tractor_done', {farm:id, stage:J.key, tractor:tr.id, implement:J.ik, right:J.ik === J.right, score, stars, reason, cov:pct(cov), eff, clim, money, saved:Math.round(saved), hits:J.hits, sec:Math.round(J.t), auto:J.usedAuto});
   save(); render();
@@ -1909,6 +1932,9 @@ const IMPL_SVG = {
 const implIcon = (k, w = 48) => `<svg viewBox='0 0 48 32' width='${w}' height='${w * 2 / 3}' aria-hidden='true'>${IMPL_SVG[k]}</svg>`;
 const meter = n => `<span class="meter">${[1,2,3,4,5].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
 const TSTEPS = [['brief','Brief'],['tractor','Tractor'],['implement','Implement'],['ready','Ready'],['drive','Drive'],['done','Summary']];
+/* How far to the next star, from the real score. The marks are the lines for 1, 2 and 3 stars. */
+const toStars = r => { const nx = r.capped ? 0 : [40, 65, 85].find(v => r.score < v), n = nx === 40 ? 1 : nx === 65 ? 2 : 3;
+  return [`<span class="tnext" aria-hidden="true"><i style="width:${r.score}%"></i>${[40, 65, 85].map(v => `<u style="left:${v}%"></u>`).join('')}</span>`, `<span class="credit">${nx ? `${nx - r.score} point${nx - r.score === 1 ? '' : 's'} short of ${n} star${n > 1 ? 's' : ''}` : 'Overall score'}${r.wasScore ? ` · best ${Math.max(r.wasScore, r.score)}` : ''}</span>`]; };
 const scoreBar = (label, v, note) => `<div class="tscore"><span>${label}</span><b>${v}</b><i class="tbar"><i style="width:${v}%" class="${v >= 70 ? '' : v >= 40 ? 'mid' : 'low'}"></i></i>${note ? `<em>${note}</em>` : ''}</div>`;
 V.tractor = () => {
   const J = ui.job; if (!J){ view = 'home'; return V.home(); }
@@ -1952,7 +1978,7 @@ V.tractor = () => {
     const said = wrong && J.fit === 0 ? `A ${IMPL[J.ik].name.toLowerCase()}? That didn't do the job, ${nm}.` : r.stars === 3 ? `Perfect work, ${nm}!` : r.stars === 2 ? 'Good job. A few gaps, but it will do.' : r.stars === 1 ? 'It will do, but there is a lot left undone.' : 'That did not go well. We can try again.';
     const why = r.reason === 'fuel' ? 'The fuel ran out. ' : r.reason === 'time' ? 'Time ran out. ' : '';
     const nextOpen = J.L < 3 && jobOpen(id, J.L + 1);
-    side = `<div class="row" style="gap:8px;align-items:center"><div class="tstars">${starHTML(r.stars)}</div><div class="col" style="gap:0"><b class="tbig">${r.score}<small>/100</small></b><span class="credit">Overall score</span></div></div>
+    side = `<div class="row" style="gap:8px;align-items:center"><div class="tstars">${starHTML(r.stars)}</div><div class="col" style="gap:0"><span class="row" style="gap:8px;align-items:center"><b class="tbig">${r.score}<small>/100</small></b>${toStars(r)[0]}</span>${toStars(r)[1]}</div></div>
       <div class="fsay">${farmerFace(id, 24)}<div class="fbub tsm" style="font-size:10px!important;padding:5px 9px"><b>${o}:</b> ${why}${said}</div></div>
       <div class="tscores">${scoreBar('Job done', pct(r.Q), `${pct(r.cov)}% covered${wrong ? ` · wrong implement` : ''}${J.hits ? ` · ${J.hits} hit${J.hits > 1 ? 's' : ''}` : ''}`)}
       ${scoreBar('Efficiency', r.eff, `${Math.round(J.t)}s of ${J.limit}s · overlap ${pct(r.over)}%`)}
@@ -2276,7 +2302,7 @@ V.settings = () => ({view:backBtn(163,22) + `<div class="panel" style="left:218p
   <div class="box row" style="gap:10px">${portrait(40, 46)}<div class="col sp" style="gap:6px"><div class="row"><input id="nameIn" class="fld sp" maxlength="16" placeholder="Your name" value="${esc(S.name)}" aria-label="Your name"><button class="btn sm" style="padding:6px 14px;font-size:11px" data-act="saveName">Save</button></div>
     <div class="looks small">${LOOKS.map(l => `<button class="look ${S.look === l.id ? 'on' : ''}" data-act="pickLook" data-l="${l.id}" aria-label="${l.label}">${charSVG(l.id)}</button>`).join('')}</div></div></div>
   <div class="row" style="gap:10px"><button class="btn soft sp" style="padding:7px;font-size:12px" data-act="howTo">How a review works</button><button class="btn soft sp" style="padding:7px;font-size:12px" data-act="go" data-v="activity">Activity log</button></div>
-  <div class="row" style="gap:10px"><button class="btn soft sp" style="padding:6px;font-size:11px" data-act="remindOn">${S.remind && 'Notification' in window && Notification.permission === 'granted' ? 'Reminders are on' : 'Turn on reminders'}</button><button class="btn soft sp" style="padding:6px;font-size:11px" data-act="credits">Photo credits</button></div>
+  <div class="row" style="gap:10px"><button class="btn soft sp" style="padding:6px;font-size:11px" data-act="remindOn">${S.remind && 'Notification' in window && Notification.permission === 'granted' ? 'Reminders are on' : 'Turn on reminders'}</button><button class="btn soft sp" style="padding:6px;font-size:11px" data-act="fxToggle" aria-pressed="${fxOn()}">Screen effects: ${fxOn() ? 'on' : 'off'}</button><button class="btn soft sp" style="padding:6px;font-size:11px" data-act="credits">Photo credits</button></div>
   <span class="credit" style="text-align:center">Reminders show while the game is open in a browser tab. Reminders with the game closed need a push service (not built yet).</span>
   <div class="row" style="gap:6px"><span class="credit" style="white-space:nowrap">Playtest:</span><button class="btn soft sp" style="padding:5px;font-size:9.5px" data-act="skipTime">+2 game hours</button><button class="btn soft sp" style="padding:5px;font-size:9.5px" data-act="unlockJobs">${trState().all ? 'Tractor jobs open' : 'Unlock tractor jobs'}</button><button class="btn soft sp" style="padding:5px;font-size:9.5px" data-act="unlockNow">Unlock new problems</button></div>
   <div class="box" style="background:rgba(229,72,77,.06)">${ui.confirmReset
@@ -2414,6 +2440,7 @@ const ACT = {
   },
   hookDone: () => { ui.overlay = null; track('session_closed'); render(); },
   credits: () => { ui.overlay = 'credits'; render(); },
+  fxToggle: () => { S.fx = !fxOn(); save(); render(); },
   remindOn: () => {
     if (!('Notification' in window)){ toast('This browser cannot show reminders. Keep the game open to get them as messages.'); return; }
     Notification.requestPermission().then(p => { S.remind = p === 'granted'; track('reminders', {permission:p}); toast(p === 'granted' ? 'Reminders are on while the game is open in a tab' : 'Reminders are off. You can turn them on in your browser settings.'); render(); }).catch(() => toast('Reminders could not be turned on here'));
